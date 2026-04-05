@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Train "Radha" AI Model — Naamjap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:         #0d0d14;
+    --surface:    #16161f;
+    --border:     rgba(255,255,255,0.07);
+    --orange:     #f09b30;
+    --orange-dim: rgba(240,155,48,0.15);
+    --red:        #e05c5c;
+    --green:      #4ecc8a;
+    --text:       #ede8e0;
+    --muted:      rgba(237,232,224,0.55);
+  }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 60px;
+  }
+
+  .brand {
+    font-size: 0.8rem;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 6px;
+  }
+  h1 { font-size: 1.7rem; font-weight: 700; text-align: center; }
+  .sub { color: var(--muted); font-size: 0.9rem; text-align: center; margin-top: 6px; margin-bottom: 36px; }
+
+  /* ── step cards ─────────────────────────────────────────── */
+  .steps { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 520px; }
+
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px 24px;
+    transition: border-color .3s;
+  }
+  .step.active  { border-color: var(--orange); }
+  .step.done    { border-color: var(--green); opacity: .85; }
+  .step.locked  { opacity: .4; pointer-events: none; }
+
+  .step-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .step-num {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--orange-dim); color: var(--orange);
+    font-weight: 700; font-size: .9rem;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .step.done .step-num { background: rgba(78,204,138,.15); color: var(--green); }
+  .step-title { font-size: 1rem; font-weight: 600; }
+  .step-desc  { font-size: .85rem; color: var(--muted); margin-bottom: 14px; }
+
+  /* ── mic button ──────────────────────────────────────────── */
+  .mic-btn {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: var(--orange); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.9rem;
+    box-shadow: 0 0 0 0 rgba(240,155,48,.5);
+    transition: transform .15s, box-shadow .15s;
+    position: relative; margin: 0 auto 12px;
+  }
+  .mic-btn:active { transform: scale(.94); }
+  .mic-btn.recording {
+    animation: pulse 1s infinite;
+    background: var(--red);
+  }
+  @keyframes pulse {
+    0%,100%{ box-shadow: 0 0 0 0 rgba(224,92,92,0.5); }
+    50%    { box-shadow: 0 0 0 18px rgba(224,92,92,0); }
+  }
+  .mic-btn.done-btn { background: var(--green); }
+
+  /* ── sample counter ──────────────────────────────────────── */
+  .counter-row { display: flex; align-items: center; justify-content: space-between; }
+  .sample-count { font-size: 2rem; font-weight: 700; color: var(--orange); }
+  .sample-label { font-size: .8rem; color: var(--muted); }
+
+  /* ── progress bar ──────────────────────────────────────── */
+  .progress { height: 6px; background: rgba(255,255,255,.06); border-radius: 99px; overflow: hidden; margin: 10px 0; }
+  .progress-fill { height: 100%; background: var(--orange); border-radius: 99px; transition: width .4s; width: 0; }
+  .progress-fill.green { background: var(--green); }
+
+  /* ── generic button ─────────────────────────────────────── */
+  .btn {
+    display: block; width: 100%; padding: 13px;
+    border: none; border-radius: 12px;
+    font-family: 'Outfit',sans-serif; font-size: 1rem; font-weight: 600;
+    cursor: pointer; transition: opacity .2s, transform .15s;
+    background: var(--orange); color: #fff;
+    margin-top: 8px;
+  }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .btn:not(:disabled):active { transform: scale(.97); }
+  .btn.green { background: var(--green); }
+  .btn.outline {
+    background: transparent; border: 1.5px solid var(--orange);
+    color: var(--orange);
+  }
+
+  /* ── status text ─────────────────────────────────────────── */
+  .status { text-align: center; font-size: .85rem; color: var(--muted); min-height: 20px; margin-top: 8px; }
+  .status.ok  { color: var(--green); }
+  .status.err { color: var(--red); }
+
+  /* ── accuracy badge ──────────────────────────────────────── */
+  #accuracy-badge {
+    font-size: 2.5rem; font-weight: 700; text-align: center;
+    color: var(--green); margin: 8px 0;
+  }
+
+  /* ── toast ───────────────────────────────────────────────── */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #222; color: var(--text); padding: 12px 24px;
+    border-radius: 12px; font-size: .9rem;
+    opacity: 0; transition: opacity .3s; pointer-events: none;
+    border: 1px solid var(--border);
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="brand">Naamjap AI</div>
+<h1>Train Your "Radha" Model</h1>
+<p class="sub">Record your voice → Train a tiny AI → Works 100% offline</p>
+
+<div class="steps">
+
+  <!-- STEP 1: Load base model -->
+  <div class="step active" id="step1">
+    <div class="step-header">
+      <div class="step-num" id="num1">1</div>
+      <div class="step-title">Load the Base AI Model (~4 MB)</div>
+    </div>
+    <p class="step-desc">Downloads a small neural network from Google's servers (one-time only).</p>
+    <div class="progress"><div class="progress-fill" id="load-progress"></div></div>
+    <button class="btn" id="load-btn" onclick="loadBaseModel()">Download &amp; Load</button>
+    <p class="status" id="load-status">Ready to download…</p>
+  </div>
+
+  <!-- STEP 2: Record "Radha" -->
+  <div class="step locked" id="step2">
+    <div class="step-header">
+      <div class="step-num" id="num2">2</div>
+      <div class="step-title">Record "Radha" (say it 30 times)</div>
+    </div>
+    <p class="step-desc">Hold the button and say <strong>"Radha"</strong> clearly. Release when done. Repeat 30×.</p>
+    <div class="counter-row">
+      <div>
+        <div class="sample-count" id="radha-count">0</div>
+        <div class="sample-label">samples / 30</div>
+      </div>
+      <button class="mic-btn" id="radha-btn" onmousedown="startRecord('radha')" onmouseup="stopRecord()" ontouchstart="startRecord('radha')" ontouchend="stopRecord()">🎤</button>
+    </div>
+    <div class="progress"><div class="progress-fill" id="radha-progress"></div></div>
+    <p class="status" id="radha-status">Press and hold the mic to record</p>
+  </div>
+
+  <!-- STEP 3: Record background noise -->
+  <div class="step locked" id="step3">
+    <div class="step-header">
+      <div class="step-num" id="num3">3</div>
+      <div class="step-title">Record Background Noise (30 times)</div>
+    </div>
+    <p class="step-desc">Hold and stay <strong>silent</strong> — helps the AI distinguish "Radha" from silence and other sounds.</p>
+    <div class="counter-row">
+      <div>
+        <div class="sample-count" id="noise-count">0</div>
+        <div class="sample-label">samples / 30</div>
+      </div>
+      <button class="mic-btn" id="noise-btn" onmousedown="startRecord('_background_noise_')" onmouseup="stopRecord()" ontouchstart="startRecord('_background_noise_')" ontouchend="stopRecord()">🔇</button>
+    </div>
+    <div class="progress"><div class="progress-fill" id="noise-progress"></div></div>
+    <p class="status" id="noise-status">Press and hold in silence</p>
+  </div>
+
+  <!-- STEP 4: Train -->
+  <div class="step locked" id="step4">
+    <div class="step-header">
+      <div class="step-num" id="num4">4</div>
+      <div class="step-title">Train Your AI Model</div>
+    </div>
+    <p class="step-desc">Trains 50 epochs. Takes ~60 seconds in your browser — no internet needed.</p>
+    <div class="progress"><div class="progress-fill" id="train-progress"></div></div>
+    <button class="btn" id="train-btn" onclick="trainModel()" disabled>Start Training</button>
+    <p class="status" id="train-status"></p>
+  </div>
+
+  <!-- STEP 5: Save -->
+  <div class="step locked" id="step5">
+    <div class="step-header">
+      <div class="step-num" id="num5">5</div>
+      <div class="step-title">Test &amp; Save Model</div>
+    </div>
+    <p class="step-desc">Say "Radha" to test live. Then save to your browser for the main app.</p>
+    <div id="accuracy-badge"></div>
+    <p class="status" id="test-status">Model saved locally</p>
+    <button class="btn" id="test-btn" onclick="toggleTest()" disabled>▶ Start Live Test</button>
+    <button class="btn green" id="go-btn" style="margin-top:12px" onclick="goToApp()" disabled>✓ Save &amp; Open App</button>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/speech-commands@0.5.4/dist/speech-commands.min.js"></script>
+<script>
+let baseRecognizer = null;
+let transferRecognizer = null;
+let isRecording = false;
+let isTesting = false;
+const NEEDED = 30;
+
+// ─────────── helpers ────────────────────────
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function setStepDone(n) {
+  const el = document.getElementById('step' + n);
+  el.classList.remove('active','locked');
+  el.classList.add('done');
+  document.getElementById('num' + n).textContent = '✓';
+}
+function unlockStep(n) {
+  const el = document.getElementById('step' + n);
+  el.classList.remove('locked');
+  el.classList.add('active');
+}
+function count(label) {
+  if (!transferRecognizer) return 0;
+  const ex = transferRecognizer.countExamples();
+  return ex[label] || 0;
+}
+function updateProgress(label, id, progressId, statusId) {
+  const n = count(label);
+  const el = document.getElementById(id);
+  const bar = document.getElementById(progressId);
+  const stat = document.getElementById(statusId);
+  el.textContent = n;
+  bar.style.width = Math.min(100, (n / NEEDED) * 100) + '%';
+  if (n >= NEEDED) {
+    bar.classList.add('green');
+    stat.textContent = `✓ ${n} samples recorded!`;
+    stat.className = 'status ok';
+    return true;
+  }
+  stat.textContent = `${NEEDED - n} more needed`;
+  return false;
+}
+
+// ─────────── STEP 1: Load ───────────────────
+async function loadBaseModel() {
+  const btn  = document.getElementById('load-btn');
+  const stat = document.getElementById('load-status');
+  const bar  = document.getElementById('load-progress');
+  btn.disabled = true;
+  stat.textContent = 'Downloading base model…';
+  bar.style.width = '20%';
+  try {
+    baseRecognizer = speechCommands.create('BROWSER_FFT');
+    bar.style.width = '50%';
+    stat.textContent = 'Loading into memory…';
+    await baseRecognizer.ensureModelLoaded();
+    bar.style.width = '100%';
+    bar.classList.add('green');
+    stat.textContent = '✓ Base model loaded!';
+    stat.className = 'status ok';
+    transferRecognizer = baseRecognizer.createTransfer('radha-naamjap');
+    setStepDone(1);
+    unlockStep(2);
+    toast('Base model ready! Now record "Radha".');
+  } catch(e) {
+    stat.textContent = 'Error: ' + e.message;
+    stat.className = 'status err';
+    btn.disabled = false;
+  }
+}
+
+// ─────────── STEP 2 & 3: Record ─────────────
+let recordTimer = null;
+async function startRecord(label) {
+  if (!transferRecognizer || isRecording) return;
+  isRecording = true;
+  const btnId = label === 'radha' ? 'radha-btn' : 'noise-btn';
+  document.getElementById(btnId).classList.add('recording');
+  try {
+    await transferRecognizer.collectExample(label);
+  } catch(e) { console.warn(e); }
+  isRecording = false;
+  document.getElementById(btnId).classList.remove('recording');
+
+  if (label === 'radha') {
+    const done = updateProgress('radha', 'radha-count', 'radha-progress', 'radha-status');
+    if (done) { setStepDone(2); unlockStep(3); toast('Radha samples done! Now record silence.'); }
+  } else {
+    const done = updateProgress('_background_noise_', 'noise-count', 'noise-progress', 'noise-status');
+    if (done) {
+      setStepDone(3); unlockStep(4);
+      document.getElementById('train-btn').disabled = false;
+      toast('Noise samples done! Click "Train" now.');
+    }
+  }
+}
+function stopRecord() { /* handled by collectExample promise */ }
+
+// ─────────── STEP 4: Train ───────────────────
+async function trainModel() {
+  const btn  = document.getElementById('train-btn');
+  const stat = document.getElementById('train-status');
+  const bar  = document.getElementById('train-progress');
+  btn.disabled = true;
+  stat.textContent = 'Training… (this takes ~60 sec)';
+  const EPOCHS = 50;
+  try {
+    await transferRecognizer.train({
+      epochs: EPOCHS,
+      validationSplit: 0.15,
+      callback: {
+        onEpochEnd: (epoch, logs) => {
+          const pct = Math.round(((epoch + 1) / EPOCHS) * 100);
+          bar.style.width = pct + '%';
+          const acc = logs.val_acc != null ? logs.val_acc : logs.acc;
+          stat.textContent = `Epoch ${epoch+1}/${EPOCHS} — accuracy: ${(acc*100).toFixed(1)}%`;
+        }
+      }
+    });
+    bar.classList.add('green');
+    stat.textContent = 'Saving model (3 formats)…';
+
+    // SAVE FORMAT 1: Standard speech-commands IndexedDB
+    await transferRecognizer.save('indexeddb://radha-naamjap');
+    console.log('[TRAIN] ✓ Saved to indexeddb://radha-naamjap');
+
+    // SAVE FORMAT 2: Raw TF.js model (reliable fallback for main app)
+    try {
+      if (transferRecognizer.model) {
+        await transferRecognizer.model.save('indexeddb://radha-raw-model');
+        console.log('[TRAIN] ✓ Saved raw model to indexeddb://radha-raw-model');
+      }
+    } catch(e) { console.warn('[TRAIN] Could not save raw model:', e.message); }
+
+    // SAVE FORMAT 3: Labels to localStorage
+    const labels = transferRecognizer.wordLabels();
+    if (labels) {
+      localStorage.setItem('radha-naamjap-labels', JSON.stringify(labels));
+      console.log('[TRAIN] ✓ Saved labels:', labels);
+    }
+
+    stat.textContent = '✓ Trained and saved!';
+    stat.className = 'status ok';
+    setStepDone(4);
+    unlockStep(5);
+    // Show final accuracy
+    try {
+      const evalResult = transferRecognizer.evaluate();
+      if (evalResult) {
+        const accVal = Array.isArray(evalResult) ? evalResult[1] : evalResult.acc;
+        if (accVal) document.getElementById('accuracy-badge').textContent = `${(accVal * 100).toFixed(0)}%`;
+      }
+    } catch(e) { console.warn('[TRAIN] Eval error:', e); }
+    document.getElementById('test-btn').disabled = false;
+    document.getElementById('go-btn').disabled = false;
+    toast('Model trained! Test it below, then go to the app.');
+  } catch(e) {
+    stat.textContent = 'Training error: ' + e.message;
+    stat.className = 'status err';
+    btn.disabled = false;
+  }
+}
+
+// ─────────── STEP 5: Test live ───────────────
+async function toggleTest() {
+  const btn  = document.getElementById('test-btn');
+  const stat = document.getElementById('test-status');
+  if (!isTesting) {
+    isTesting = true;
+    btn.textContent = '⏹ Stop Test';
+    stat.textContent = 'Listening… say "Radha"!';
+
+    const labels = transferRecognizer.wordLabels();
+    const radhaIdx = labels.indexOf('radha');
+    console.log('[TEST] Labels:', labels, 'radha at index:', radhaIdx);
+
+    transferRecognizer.listen(result => {
+      const scores = result.scores;
+      const radhaScore = radhaIdx >= 0 ? scores[radhaIdx] : 0;
+      const pct = (radhaScore * 100).toFixed(0);
+      if (radhaScore > 0.65) {
+        stat.textContent = `🔔 RADHA detected! (${pct}%)`;
+        stat.className = 'status ok';
+        setTimeout(() => { stat.textContent = 'Listening…'; stat.className = 'status'; }, 1000);
+      } else {
+        stat.textContent = `Listening… (Radha confidence: ${pct}%)`;
+        stat.className = 'status';
+      }
+    }, { probabilityThreshold: 0, overlapFactor: 0.5 });
+  } else {
+    isTesting = false;
+    btn.textContent = '▶ Start Live Test';
+    transferRecognizer.stopListening();
+    stat.textContent = 'Test stopped.';
+    stat.className = 'status';
+  }
+}
+
+// ─────────── Save & Go ───────────────────────
+async function goToApp() {
+  try {
+    // Save all 3 formats
+    await transferRecognizer.save('indexeddb://radha-naamjap');
+    try {
+      if (transferRecognizer.model) {
+        await transferRecognizer.model.save('indexeddb://radha-raw-model');
+      }
+    } catch(e) {}
+    const labels = transferRecognizer.wordLabels();
+    if (labels) {
+      localStorage.setItem('radha-naamjap-labels', JSON.stringify(labels));
+    }
+    toast('Model saved! Opening app…');
+    setTimeout(() => window.location.href = 'index.html', 1000);
+  } catch(e) {
+    toast('Save error: ' + e.message);
+  }
+}
+</script>
+</body>
+</html>
